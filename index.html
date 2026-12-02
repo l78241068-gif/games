@@ -3,107 +3,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Секретный сайт</title>
+  <title>Секретное голосование класса 📊</title>
+  <meta property="og:title" content="Анонимное голосование класса 📊">
+  <meta property="og:description" content="Зайди и проголосуй, пока опрос не закрыли">
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #18181b, #27272a);
+      min-height: 100vh;
       display: flex;
-      justify-content: center;
       align-items: center;
-      height: 100vh;
-      margin: 0;
+      justify-content: center;
+      background: linear-gradient(135deg, #18181b, #27272a);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f4f4f5;
+      text-align: center;
+      padding: 20px;
+      overflow: hidden;
     }
     .card {
       background: #1f1f23;
-      padding: 30px;
-      border-radius: 20px;
       border: 1px solid #3f3f46;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
-      text-align: center;
-      max-width: 400px;
+      border-radius: 22px;
+      padding: 35px 28px;
+      max-width: 440px;
       width: 100%;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      position: relative;
+      z-index: 1;
     }
     h2 {
-      color: #e4e4e7;
-      margin-bottom: 20px;
-    }
-    input {
-      width: 80%;
-      padding: 12px;
-      font-size: 16px;
-      background: #18181b;
+      font-size: 24px;
+      margin-bottom: 12px;
       color: #ffffff;
-      border: 2px solid #52525b;
-      border-radius: 10px;
-      outline: none;
-      text-align: center;
-      transition: 0.3s;
     }
-    input:focus {
-      border-color: #a1a1aa;
+    p {
+      color: #a1a1aa;
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+    .buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 55px;
     }
     button {
-      margin-top: 15px;
-      background: #52525b;
-      color: white;
-      border: none;
-      padding: 12px 25px;
+      padding: 13px 22px;
       font-size: 16px;
-      font-weight: bold;
-      border-radius: 10px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
       cursor: pointer;
-      transition: 0.3s;
     }
-    button:hover {
-      background: #71717a;
+    .btn-real {
+      background: #3b82f6;
+      color: #ffffff;
+      transition: transform 0.15s, background 0.2s;
     }
-    .hidden-message {
+    .btn-real:hover {
+      background: #2563eb;
+      transform: scale(1.04);
+    }
+    .btn-run {
+      background: #52525b;
+      color: #ffffff;
+      z-index: 9999;
+      transition: left 0.08s ease-out, top 0.08s ease-out;
+      user-select: none;
+    }
+    #result {
       display: none;
-      font-size: 28px;
-      color: #f4f4f5;
-      font-weight: bold;
-      animation: fadeIn 1s ease-in-out;
+      animation: popIn 0.4s ease-out;
     }
-    .error-message {
-      color: #f87171;
-      margin-top: 10px;
-      font-size: 14px;
-      display: none;
+    .emoji {
+      font-size: 68px;
+      margin-bottom: 12px;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: scale(0.9); }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85); }
       to { opacity: 1; transform: scale(1); }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <div id="login-box">
-      <h2>Введите секретный код</h2>
-      <input type="password" id="password-input" placeholder="****" maxlength="4"><br>
-      <button onclick="checkPassword()">Войти</button>
-      <div id="error" class="error-message">Неверный код. Попробуй ещё раз!</div>
+    <div id="quiz">
+      <h2>Правда, что Лёва любит Настю? 👀</h2>
+      <p>Выбери честный ответ для статистики класса:</p>
+      <div class="buttons">
+        <button class="btn-run" id="run-btn">Да, 100% ❤️</button>
+        <button class="btn-real" onclick="showPrank()">Нет, Софья всё врёт 🗿</button>
+      </div>
     </div>
-    <div id="secret-message" class="hidden-message">🗿 я не люблю настю 🗿</div>
+    <div id="result"></div>
   </div>
+
   <script>
-    function checkPassword() {
-      const input = document.getElementById('password-input').value;
-      const loginBox = document.getElementById('login-box');
-      const secretMessage = document.getElementById('secret-message');
-      const error = document.getElementById('error');
-      if (input === '2312') {
-        loginBox.style.display = 'none';
-        secretMessage.style.display = 'block';
-      } else {
-        error.style.display = 'block';
-        document.getElementById('password-input').value = '';
+    const runBtn = document.getElementById('run-btn');
+    let escaped = false;
+
+    function moveButton() {
+      if (!escaped) {
+        document.body.appendChild(runBtn);
+        runBtn.style.position = 'fixed';
+        escaped = true;
       }
+      const pad = 16;
+      const maxX = Math.max(pad, window.innerWidth - runBtn.offsetWidth - pad);
+      const maxY = Math.max(pad, window.innerHeight - runBtn.offsetHeight - pad);
+      const x = Math.floor(Math.random() * (maxX - pad)) + pad;
+      const y = Math.floor(Math.random() * (maxY - pad)) + pad;
+      runBtn.style.left = x + 'px';
+      runBtn.style.top = y + 'px';
     }
-    document.getElementById('password-input').addEventListener('keypress', function (e) {
-      if (e.key === 'Enter') { checkPassword(); }
+
+    runBtn.addEventListener('pointerenter', moveButton);
+    runBtn.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      moveButton();
+    }, { passive: false });
+    runBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      moveButton();
     });
+
+    function showPrank() {
+      runBtn.style.display = 'none';
+      document.getElementById('quiz').style.display = 'none';
+      const res = document.getElementById('result');
+      res.innerHTML = '<div class="emoji">🤡</div><h2>Попался! Кто нажал — тот лох(ушка) 🗿</h2><p style="margin-top:12px;">Спасибо за голос, скрин уже отправлен в чат класса 😎</p>';
+      res.style.display = 'block';
+    }
   </script>
 </body>
 </html>
