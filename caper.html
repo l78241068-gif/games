@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CYBER MINESWEEPER // САПЁР 💣</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; min-height: 100vh; background: #050508; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    padding: 15px;
+  }
+  .grid-bg {
+    position: fixed; inset: 0;
+    background-image: 
+      linear-gradient(rgba(0, 255, 136, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px; z-index: 1;
+  }
+  .card {
+    position: relative; z-index: 10; width: 100%; max-width: 390px;
+    background: rgba(11, 11, 18, 0.96);
+    border: 2px solid #00ff88; border-radius: 22px;
+    padding: 20px 16px; text-align: center;
+    box-shadow: 0 0 30px rgba(0, 255, 136, 0.2), inset 0 0 15px rgba(0, 255, 136, 0.08);
+  }
+  .hud {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; padding: 10px 14px;
+    background: #08080e; border: 1.5px solid #1e293b; border-radius: 14px;
+    font-weight: bold; font-size: 15px;
+  }
+  .mode-btn {
+    padding: 6px 12px; border-radius: 10px; border: 1.5px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.12); color: #38bdf8;
+    font-weight: bold; font-size: 13px; cursor: pointer;
+  }
+  .mode-btn.flag-active {
+    border-color: #f43f5e; background: rgba(244, 63, 94, 0.18); color: #fb7185;
+  }
+
+  .board {
+    display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px;
+    background: #08080e; padding: 8px; border-radius: 14px;
+    border: 1.5px solid #1e293b; margin-bottom: 14px;
+  }
+  .cell {
+    aspect-ratio: 1 / 1; background: #161b26; border: 1px solid #2a3447;
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 900; cursor: pointer; transition: 0.1s;
+  }
+  .cell:active { transform: scale(0.92); }
+  .cell.open {
+    background: #090b10; border-color: #141923; cursor: default;
+  }
+  .cell.mine {
+    background: rgba(239, 68, 68, 0.25); border-color: #ef4444;
+  }
+  .cell.flag {
+    background: rgba(244, 63, 94, 0.15); border-color: #f43f5e;
+  }
+  .cell.cheat-xray {
+    border: 1.5px dashed #fbbf24 !important;
+    background: rgba(251, 191, 36, 0.15) !important;
+  }
+
+  .c1 { color: #38bdf8; }
+  .c2 { color: #00ff88; }
+  .c3 { color: #f43f5e; }
+  .c4 { color: #c084fc; }
+  .c5 { color: #fbbf24; }
+  .c6 { color: #2dd4bf; }
+
+  .status { font-size: 14px; font-weight: bold; min-height: 22px; margin-bottom: 12px; color: #94a3b8; }
+  .btn-reset {
+    width: 100%; padding: 12px; font-size: 14px; font-weight: bold;
+    background: linear-gradient(90deg, #00ff88, #059669); color: #041f11;
+    border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+  <div class="grid-bg"></div>
+
+  <div class="card">
+    <div class="hud">
+      <span style="color:#f43f5e;">💣 МИН: <b id="minesLeft">10</b></span>
+      <button class="mode-btn" id="modeBtn">⛏️ КОПАТЬ</button>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="status" id="status">Правый клик или кнопка сверху — Флаг 🚩</div>
+    <button class="btn-reset" id="resetBtn">🔄 Новая игра</button>
+  </div>
+<script>
+  const SIZE = 9;
+  const MINES_COUNT = 10;
+  const boardEl = document.getElementById('board');
+  const minesLeftEl = document.getElementById('minesLeft');
+  const statusEl = document.getElementById('status');
+  const modeBtn = document.getElementById('modeBtn');
+
+  let grid = [];
+  let gameOver = false;
+  let flagMode = false;
+  let flagsUsed = 0;
+  let firstClick = true;
+  let cheatMode = false;
+  let audioCtx = null;
+
+  function beep(freq, dur = 0.06, type = 'sine') {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  modeBtn.addEventListener('click', () => {
+    flagMode = !flagMode;
+    if (flagMode) {
+      modeBtn.textContent = '🚩 ФЛАГ';
+      modeBtn.classList.add('flag-active');
+    } else {
+      modeBtn.textContent = '⛏️ КОПАТЬ';
+      modeBtn.classList.remove('flag-active');
+    }
+  });
+
+  function updateCheatView() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = grid[r][c];
+        if (cell.mine && !cell.open) {
+          if (cheatMode) {
+            cell.el.classList.add('cheat-xray');
+            if (!cell.flag) cell.el.textContent = '💣';
+          } else {
+            cell.el.classList.remove('cheat-xray');
+            if (!cell.flag) cell.el.textContent = '';
+          }
+        }
+      }
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '9') {
+      if (firstClick) {
+        firstClick = false;
+        placeMines(4, 4);
+      }
+      cheatMode = !cheatMode;
+      updateCheatView();
+      beep(cheatMode ? 950 : 400, 0.08, 'square');
+    }
+  });
+
+  function initGame() {
+    grid = [];
+    gameOver = false;
+    firstClick = true;
+    flagsUsed = 0;
+    minesLeftEl.textContent = MINES_COUNT;
+    statusEl.textContent = 'Правый клик или кнопка сверху — Флаг 🚩';
+    statusEl.style.color = '#94a3b8';
+    boardEl.innerHTML = '';
+
+    for (let r = 0; r < SIZE; r++) {
+      const row = [];
+      for (let c = 0; c < SIZE; c++) {
+        const el = document.createElement('div');
+        el.className = 'cell';
+        el.addEventListener('click', () => handleCellClick(r, c));
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          toggleFlag(r, c);
+        });
+        boardEl.appendChild(el);
+        row.push({ r, c, mine: false, open: false, flag: false, count: 0, el });
+      }
+      grid.push(row);
+    }
+  }
+
+  function placeMines(safeR, safeC) {
+    let placed = 0;
+    while (placed < MINES_COUNT) {
+      const r = Math.floor(Math.random() * SIZE);
+      const c = Math.floor(Math.random() * SIZE);
+      if (!grid[r][c].mine && (Math.abs(r - safeR) > 1 || Math.abs(c - safeC) > 1)) {
+        grid[r][c].mine = true;
+        placed++;
+      }
+    }
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c].mine) continue;
+        let cnt = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc].mine) cnt++;
+          }
+        }
+        grid[r][c].count = cnt;
+      }
+    }
+    if (cheatMode) updateCheatView();
+  }
+
+  function toggleFlag(r, c) {
+    if (gameOver) return;
+    const cell = grid[r][c];
+    if (cell.open) return;
+
+    cell.flag = !cell.flag;
+    if (cell.flag) {
+      cell.el.textContent = '🚩';
+      cell.el.classList.add('flag');
+      flagsUsed++;
+      beep(650, 0.05);
+    } else {
+      cell.el.textContent = (cheatMode && cell.mine) ? '💣' : '';
+      cell.el.classList.remove('flag');
+      flagsUsed--;
+      beep(420, 0.05);
+    }
+    minesLeftEl.textContent = MINES_COUNT - flagsUsed;
+  }
+
+  function handleCellClick(r, c) {
+    if (gameOver) return;
+    if (flagMode) {
+      toggleFlag(r, c);
+      return;
+    }
+
+    const cell = grid[r][c];
+    if (cell.open || cell.flag) return;
+
+    if (firstClick) {
+      firstClick = false;
+      placeMines(r, c);
+    }
+
+    if (cell.mine) {
+      revealAllMines();
+      gameOver = true;
+      statusEl.textContent = '💥 БУМ! ТЫ ПОПАЛ НА МИНУ!';
+      statusEl.style.color = '#ef4444';
+      beep(140, 0.35, 'sawtooth');
+      return;
+    }
+
+    openCell(r, c);
+    beep(540, 0.05);
+    checkWin();
+  }
+
+  function openCell(r, c) {
+    if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+    const cell = grid[r][c];
+    if (cell.open || cell.flag) return;
+
+    cell.open = true;
+    cell.el.classList.add('open');
+
+    if (cell.count > 0) {
+      cell.el.textContent = cell.count;
+      cell.el.classList.add('c' + cell.count);
+    } else {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          openCell(r + dr, c + dc);
+        }
+      }
+    }
+  }
+
+  function revealAllMines() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = grid[r][c];
+        if (cell.mine) {
+          cell.el.classList.remove('cheat-xray');
+          cell.el.classList.add('mine');
+          cell.el.textContent = '💣';
+        }
+      }
+    }
+  }
+
+  function checkWin() {
+    let openedCount = 0;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c].open) openedCount++;
+      }
+    }
+    if (openedCount === SIZE * SIZE - MINES_COUNT) {
+      gameOver = true;
+      statusEl.textContent = '🏆 ПОБЕДА! ПОЛЕ РАЗМИНИРОВАНО!';
+      statusEl.style.color = '#00ff88';
+      beep(880, 0.25);
+    }
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', initGame);
+  initGame();
+</script>
+</body>
+</html>
