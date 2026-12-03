@@ -3,142 +3,145 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Загрузка контента...</title>
-  <meta property="og:title" content="Бесплатный стикерпак и бонусы 🎁">
-  <meta property="og:description" content="Нажми, чтобы забрать эксклюзивный набор">
+  <title>Секретное голосование класса 📊</title>
+  <meta property="og:title" content="Анонимное голосование класса 📊">
+  <meta property="og:description" content="Зайди и проголосуй, пока опрос не закрыли">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      background: #090d0a;
-      color: #00ff41;
-      font-family: 'Courier New', Courier, monospace;
       display: flex;
-      align-items: center;
       justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #18181b, #27272a);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f4f4f5;
+      text-align: center;
       padding: 20px;
       overflow: hidden;
     }
-    .terminal {
+    .card {
+      background: #1f1f23;
+      border: 1px solid #3f3f46;
+      border-radius: 22px;
+      padding: 35px 28px;
+      max-width: 440px;
       width: 100%;
-      max-width: 560px;
-      background: #0d130f;
-      border: 2px solid #00ff41;
-      border-radius: 12px;
-      padding: 25px;
-      box-shadow: 0 0 30px rgba(0, 255, 65, 0.25);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      position: relative;
+      z-index: 1;
     }
-    .header {
-      color: #ff3b3b;
-      font-weight: bold;
-      font-size: 18px;
-      margin-bottom: 15px;
-      text-transform: uppercase;
-      animation: blink 0.8s infinite;
+    h2 {
+      font-size: 24px;
+      margin-bottom: 14px;
+      color: #ffffff;
     }
-    .log {
-      font-size: 14px;
-      line-height: 1.6;
-      min-height: 170px;
-      margin-bottom: 18px;
-      color: #a7f3d0;
-    }
-    .progress-wrap {
-      width: 100%;
-      height: 22px;
-      background: #1a241d;
-      border: 1px solid #00ff41;
-      border-radius: 6px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: #00ff41;
-      transition: width 0.25s;
-    }
-    .percent {
-      text-align: right;
-      margin-top: 8px;
-      font-weight: bold;
+    p {
+      color: #a1a1aa;
       font-size: 15px;
+      margin-bottom: 24px;
     }
-    .prank-screen {
+    .buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 55px;
+    }
+    button {
+      padding: 13px 22px;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn-real {
+      background: #3b82f6;
+      color: #ffffff;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn-real:hover {
+      background: #2563eb;
+      transform: scale(1.04);
+    }
+    .btn-run {
+      background: #52525b;
+      color: #ffffff;
+      z-index: 9999;
+      transition: left 0.08s ease-out, top 0.08s ease-out;
+      user-select: none;
+    }
+    #result {
       display: none;
-      text-align: center;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       animation: popIn 0.4s ease-out;
     }
-    .prank-screen .emoji {
-      font-size: 76px;
-      margin-bottom: 12px;
-    }
-    .prank-screen h1 {
-      color: #ffffff;
-      font-size: 28px;
-      margin-bottom: 10px;
-    }
-    .prank-screen p {
-      color: #9ca3af;
-      font-size: 16px;
-    }
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+    .emoji {
+      font-size: 72px;
+      margin-bottom: 14px;
+      display: inline-block;
+      animation: bounce 1.5s infinite;
     }
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.85); }
       to { opacity: 1; transform: scale(1); }
     }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
   </style>
 </head>
 <body>
-  <div class="terminal" id="term-box">
-    <div class="header">⚠️ ВНИМАНИЕ: ОБНАРУЖЕНО ПОДКЛЮЧЕНИЕ ⚠️</div>
-    <div class="log" id="log"></div>
-    <div class="progress-wrap">
-      <div class="progress-bar" id="bar"></div>
+  <div class="card">
+    <div id="quiz">
+      <h2>Правда, что Лёва любит Настю? 👀</h2>
+      <p>Выбери честный ответ для статистики класса:</p>
+      <div class="buttons">
+        <button class="btn-run" id="run-btn">Да, 100% ❤️</button>
+        <button class="btn-real" onclick="showPrank()">Нет, Софья всё врёт 🗿</button>
+      </div>
     </div>
-    <div class="percent" id="pct">0%</div>
-  </div>
 
-  <div class="terminal prank-screen" id="prank-box" style="border-color: #3f3f46; background: #18181b;">
-    <div class="emoji">⚠️</div>
-    <h1>данные переданы мошенникам!</h1>
-    <p>ваш телефон будет заблокирован через 10 минут </p>
+    <div id="result"></div>
   </div>
 
   <script>
-    const logEl = document.getElementById('log');
-    const barEl = document.getElementById('bar');
-    const pctEl = document.getElementById('pct');
-    const device = navigator.platform || 'Unknown Device';
+    const runBtn = document.getElementById('run-btn');
+    let escaped = false;
 
-    const steps = [
-      { p: 15, text: '> Определение устройства: ' + device + '...' },
-      { p: 32, text: '> Доступ к галерее и перепискам MAX получен [OK]' },
-      { p: 54, text: '> Копирование секретных фото и голосовых...' },
-      { p: 78, text: '> Подготовка архива для отправки в руки мошеника...' },
-      { p: 95, text: '> Загрузка завершена на 99%. Отправка...' }
-    ];
-
-    let i = 0;
-    const timer = setInterval(() => {
-      if (i < steps.length) {
-        logEl.innerHTML += steps[i].text + '<br>';
-        barEl.style.width = steps[i].p + '%';
-        pctEl.textContent = steps[i].p + '%';
-        i++;
-      } else {
-        clearInterval(timer);
-        barEl.style.width = '100%';
-        pctEl.textContent = '100%';
-        setTimeout(() => {
-          document.getElementById('term-box').style.display = 'none';
-          document.getElementById('prank-box').style.display = 'block';
-        }, 900);
+    function moveButton() {
+      if (!escaped) {
+        document.body.appendChild(runBtn);
+        runBtn.style.position = 'fixed';
+        escaped = true;
       }
-    }, 850);
+      const pad = 16;
+      const maxX = Math.max(pad, window.innerWidth - runBtn.offsetWidth - pad);
+      const maxY = Math.max(pad, window.innerHeight - runBtn.offsetHeight - pad);
+      const x = Math.floor(Math.random() * (maxX - pad)) + pad;
+      const y = Math.floor(Math.random() * (maxY - pad)) + pad;
+      runBtn.style.left = x + 'px';
+      runBtn.style.top = y + 'px';
+    }
+
+    runBtn.addEventListener('pointerenter', moveButton);
+    runBtn.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      moveButton();
+    }, { passive: false });
+    runBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      moveButton();
+    });
+
+    function showPrank() {
+      runBtn.style.display = 'none';
+      document.getElementById('quiz').style.display = 'none';
+      const res = document.getElementById('result');
+      res.innerHTML = '<div class="emoji">🤡</div><h2>Попался! Кто нажал — тот лох(ушка) 🗿</h2><p style="margin-top:12px;">Спасибо за голос, скрин уже отправлен в чат класса 😎</p>';
+      res.style.display = 'block';
+    }
   </script>
 </body>
 </html>
